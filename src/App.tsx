@@ -1,0 +1,319 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { Loaded, ShelterType } from './data';
+import { loadData } from './data';
+import type { MetricId, Scored } from './metrics';
+import { fmt, metricById, policiesFor, score } from './metrics';
+import MapView, { RAMP, colorFor } from './MapView';
+import { NearPage, PageNav } from './NearPage';
+
+type Tab = { id: MetricId; label: string };
+const ALL_SHELTERS: Record<ShelterType, boolean> = { heat: true, climate: true, library: true };
+const NO_SHELTERS: Record<ShelterType, boolean> = { heat: false, climate: false, library: false };
+type HeatMode = 'day' | 'night';
+
+export default function App() {
+  const [data, setData] = useState<Loaded | 'missing' | null>(null);
+  const [route, setRoute] = useState(location.hash);
+
+  useEffect(() => {
+    const on = () => setRoute(location.hash);
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+
+  useEffect(() => {
+    loadData()
+      .then(setData)
+      .catch(() => setData('missing'));
+  }, []);
+
+  if (data === null) return <div className="state">지도를 불러오는 중</div>;
+  if (data === 'missing')
+    return (
+      <div className="state">
+        <h1>분석 데이터가 없습니다</h1>
+        <p>
+          원자료를 raw 폴더에 넣고 <code>npm run data</code>를 실행한 뒤 다시 배포하세요.
+        </p>
+      </div>
+    );
+  if (route === '#/near') return <NearPage data={data} />;
+  return <Dashboard data={data} />;
+}
+
+function Dashboard({ data }: { data: Loaded }) {
+  const { stats } = data;
+  const initial = new URLSearchParams(location.search).get('dong');
+  const [selected, setSelectedState] = useState<string | null>(initial);
+  const [focus, setFocus] = useState<string | null>(initial);
+  const [metricId, setMetricId] = useState<MetricId>('priority');
+  const [shelterOn, setShelterOn] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [query, setQuery] = useState('');
+  const [heatMode, setHeatMode] = useState<HeatMode>('day');
+
+  const heatId: MetricId = heatMode === 'day' ? 'tempDmax' : 'tempNight';
+  const tabs: Tab[] = (
+    [
+      { id: 'priority', label: '우선 지역' },
+      { id: 'tempDmax', label: '더위' },
+      { id: stats.meta.has.walk ? 'walkGap' : 'shelterPer1000', label: '쉼터' },
+    ] as Tab[]
+  ).filter((t) => metricById(t.id).available(stats));
+  const tabId = tabs.some((t) => t.id === metricId) ? metricId : tabs[0].id;
+  const metric = metricById(tabId === 'tempDmax' ? heatId : tabId);
+
+  const scored = useMemo(() => score(stats, metric.id, 0.5), [stats, metric.id]);
+  const names = useMemo(() => new Map(data.geo.features.map((f) => [f.properties.code, f.properties])), [data]);
+  const usesTemp = ['priority', 'tempDmax', 'tempNight'].includes(metric.id) && stats.meta.has.temp;
+  const imputed = useMemo(() => new Set(Object.entries(stats.dongs).filter(([, d]) => d.tempImputed).map(([c]) => c)), [stats]);
+
+  const setSelected = (code: string | null) => {
+    setSelectedState(code);
+    const url = new URL(location.href);
+    if (code) url.searchParams.set('dong', code);
+    else url.searchParams.delete('dong');
+    history.replaceState(null, '', url);
+  };
+  const pick = (code: string) => {
+    setSelected(code);
+    setFocus(code);
+  };
+
+  const q = query.replace(/\s/g, '');
+  const list = showAll
+    ? scored.rank.filter((c) => {
+        if (!q) return true;
+        const n = names.get(c);
+        return !!n && `${n.gu}${n.dong}`.includes(q);
+      })
+    : scored.rank.slice(0, 5);
+
+  return (
+    <div className="app">
+      <aside className="panel left">
+        <header className="brand">
+          <h1>서울 폭염 사각지대 지도</h1>
+          <p>더운데 쉼터가 부족한 동네를 찾아요</p>
+        </header>
+        <PageNav current="gap" />
+
+        <div className="tabs" role="tablist" aria-label="지도에 칠할 지표" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+          {tabs.map((t) => (
+            <button key={t.id} role="tab" aria-selected={t.id === tabId} className={t.id === tabId ? 'on' : ''} onClick={() => setMetricId(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {tabId === 'tempDmax' && metricById('tempNight').available(stats) && (
+          <div className="daynight" role="radiogroup" aria-label="낮 더위, 밤 더위 전환">
+            <button role="radio" aria-checked={heatMode === 'day'} className={heatMode === 'day' ? 'on' : ''} onClick={() => setHeatMode('day')}>
+              <SunIcon />낮
+            </button>
+            <button role="radio" aria-checked={heatMode === 'night'} className={heatMode === 'night' ? 'on night' : ''} onClick={() => setHeatMode('night')}>
+              <MoonIcon />밤
+            </button>
+          </div>
+        )}
+        <p className="note">{metric.note(stats)}</p>
+
+        <section aria-labelledby="top-h" className={showAll ? 'top all' : 'top'}>
+          <div className="top-head">
+            <h2 id="top-h">{showAll ? `전체 ${scored.rank.length}개 동` : `${metric.higherIsWorse ? '상위' : '하위'} 5개 동`}</h2>
+            <button
+              className="more"
+              aria-expanded={showAll}
+              onClick={() => {
+                setShowAll(!showAll);
+                setQuery('');
+              }}
+            >
+              {showAll ? '접기' : '전체 보기'}
+            </button>
+          </div>
+          {showAll && (
+            <input className="search" type="search" placeholder="동 이름 검색" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="동 이름 검색" />
+          )}
+          <ol className="rank">
+            {list.map((code) => {
+              const n = names.get(code);
+              const v = scored.value.get(code);
+              return (
+                <li key={code}>
+                  <button className={code === selected ? 'on' : ''} onClick={() => pick(code)}>
+                    <span className="no">{scored.rankOf.get(code)}</span>
+                    <i className="chip" style={{ background: colorFor(scored.risk.get(code)) }} />
+                    <span className="nm">
+                      {n?.dong}
+                      <small>{n?.gu}</small>
+                    </span>
+                    {metric.id !== 'priority' && (
+                      <span className="val">
+                        {fmt(v, metric.digits)}
+                        <small>{metric.unit}</small>
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {showAll && list.length === 0 && <p className="muted">'{query}'에 맞는 동이 없어요.</p>}
+        </section>
+      </aside>
+
+      <main className="map-wrap">
+        <MapView
+          data={data}
+          scored={scored}
+          metric={metric}
+          selected={selected}
+          onSelect={setSelected}
+          showShelters={shelterOn ? ALL_SHELTERS : NO_SHELTERS}
+          focusCode={focus}
+          faded={usesTemp ? imputed : null}
+        />
+        {stats.meta.has.shelters && (
+          <div className="map-tools">
+            <label className="tool">
+              <input type="checkbox" checked={shelterOn} onChange={(e) => setShelterOn(e.target.checked)} />
+              쉼터 위치 보기
+            </label>
+          </div>
+        )}
+        <div className="legend" aria-label="범례">
+          <div className="ramp">
+            {RAMP.map((c) => (
+              <span key={c} style={{ background: c }} />
+            ))}
+          </div>
+          <div className="ramp-ends">
+            <span>{metric.higherIsWorse ? '낮음' : '많음'}</span>
+            <span>{metric.higherIsWorse ? '높음' : '적음'}</span>
+          </div>
+        </div>
+      </main>
+
+      <aside className="panel right" aria-live="polite">
+        {selected ? (
+          <Detail code={selected} data={data} scored={scored} heatMode={heatMode} active={tabId === 'priority' ? 'priority' : tabId === 'tempDmax' ? 'heat' : 'gap'} onClose={() => setSelected(null)} />
+        ) : (
+          <div className="empty">
+            <p>지도나 목록에서 동을 누르면 자세히 볼 수 있어요.</p>
+          </div>
+        )}
+        <footer className="sources">
+          자료: 서울시 S-DoT·무더위쉼터·기후동행쉼터·도서관쉼터·주민등록인구, vuski/admdongkor. {stats.meta.period} 기준
+        </footer>
+      </aside>
+    </div>
+  );
+}
+
+function Detail({ code, data, scored, heatMode, active, onClose }: { code: string; data: Loaded; scored: Scored; heatMode: HeatMode; active: 'priority' | 'heat' | 'gap'; onClose: () => void }) {
+  const d = data.stats.dongs[code];
+  const n = data.geo.features.find((f) => f.properties.code === code)!.properties;
+  const policies = policiesFor(code, data.stats, scored).slice(0, 3);
+  const has = data.stats.meta.has;
+
+  const cells: [string, number | undefined, boolean][] = [];
+  if (has.temp && has.shelters) cells.push(['종합', rankPriority(scored, code), active === 'priority']);
+  if (has.temp)
+    cells.push(
+      heatMode === 'day'
+        ? ['낮 더위', scored.heatRank.get(code), active === 'heat']
+        : ['밤 더위', ranksOf(scored.pct.tempNight).get(code), active === 'heat'],
+    );
+  if (has.shelters) cells.push(['쉼터 부족', scored.gapRank.get(code), active === 'gap']);
+
+  const rows: [string, string][] = [];
+  if (has.temp) {
+    rows.push(['일 최고기온 평균', `${fmt(d.tempDmax, 1)}℃${d.tempImputed ? ' (구 평균)' : ''}`]);
+    rows.push(['밤 최저기온 평균', `${fmt(d.tempNight, 1)}℃`]);
+  }
+  if (has.pop65) rows.push(['65세 이상', `${fmt(d.pop65, 0)}명`]);
+  if (has.shelters) rows.push(['쉼터', `${d.shelters.total}곳`]);
+  if (has.walk) rows.push(['도보 5분 밖 면적', `${fmt((d.walkOutside ?? NaN) * 100, 0)}%`]);
+
+  return (
+    <div className="detail">
+      <div className="detail-head">
+        <div>
+          <p className="gu">{n.gu}</p>
+          <h2>{n.dong}</h2>
+        </div>
+        <button className="close" onClick={onClose} aria-label="선택 해제">
+          닫기
+        </button>
+      </div>
+      <dl className="ranks">
+        {cells.map(([k, v, on]) => (
+          <div key={k} className={on ? 'on' : ''}>
+            <dt>{k}</dt>
+            <dd>{v ? `${v}위` : '–'}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="rank-of">서울 {scored.rank.length}개 동 중</p>
+
+      <table className="facts">
+        <tbody>
+          {rows.map(([k, v]) => (
+            <tr key={k}>
+              <th scope="row">{k}</th>
+              <td>{v}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {policies.length > 0 && (
+        <>
+          <h3>필요한 정책</h3>
+          <ul className="policies">
+            {policies.map((po) => (
+              <li key={po.title}>{po.title}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** 종합 순위: 지금 탭과 상관없이 더위·쉼터 부족 반반 기준 */
+function rankPriority(s: Scored, code: string) {
+  const combo = (c: string) => 0.5 * (s.heatPct.get(c) ?? 0) + 0.5 * (s.gapPct.get(c) ?? 0);
+  const mine = combo(code);
+  const keys = new Set([...s.heatPct.keys(), ...s.gapPct.keys()]);
+  let higher = 0;
+  for (const k of keys) if (combo(k) > mine) higher++;
+  return higher + 1;
+}
+
+function ranksOf(pct: Map<string, number>) {
+  const out = new Map<string, number>();
+  for (const [k, v] of pct) {
+    let higher = 0;
+    for (const x of pct.values()) if (x > v) higher++;
+    out.set(k, higher + 1);
+  }
+  return out;
+}
+
+function SunIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none" />
+      <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor" />
+    </svg>
+  );
+}
