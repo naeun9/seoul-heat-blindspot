@@ -46,7 +46,22 @@ GitHub에 올린 뒤 Vercel에서 저장소를 Import하면 Vite로 자동 인�
 
 - 키 없이도 **동 이름**으로 검색돼요 (예: 청파동, 용산구).
 - 주소·역·건물 이름까지 검색하려면 카카오 JavaScript 키를 넣어요.
-  1. developers.kakao.com → 내 애플리케이션 → 앱 추가 → **JavaScript 키** 복사
-  2. 앱 설정 → 플랫폼 → Web → 사이트 도메인에 `http://localhost:5173`, Vercel 주소(`https://○○.vercel.app`) 등록
-  3. 카카오맵 API 사용 설정 켜기
+  1. developers.kakao.com → 앱 만들기 → [앱] > [플랫폼 키] > **JavaScript 키** 복사
+  2. 같은 JavaScript 키 상세에서 **JavaScript SDK 도메인**에 `http://localhost:5173`, Vercel 주소(`https://○○.vercel.app`) 등록
+  3. [카카오맵] 메뉴에서 사용 설정 ON
   4. 로컬: `.env` 파일에 `VITE_KAKAO_JS_KEY=복사한키` / Vercel: Settings → Environment Variables에 같은 이름으로 넣고 재배포
+
+## 배경지도 키 (필수)
+
+CARTO 배경지도는 키가 없으면 타일에 "API KEY REQUIRED"가 찍혀요.
+
+1. carto.com/basemaps/apikey 에서 무료 키 신청 (계정 없이 메일로 바로 옴)
+2. 로컬 `.env`에 `VITE_CARTO_KEY=받은키` / Vercel 환경변수에 같은 이름으로 넣고 Redeploy
+
+## 폭염저감시설 (선택)
+
+| 파일 | 내용 | 출처 |
+| --- | --- | --- |
+| `raw/shade.xlsx` | 그늘막 위치 | 서울 열린데이터광장 OA-22309 |
+| `raw/coolingfog.xlsx` | 쿨링포그 위치 | 서울 열린데이터광장 OA-22310 |
+| `raw/coolingroad.csv` | 쿨링로드 19곳 | 서울시 보도자료로 만든 목록 (좌표는 역 위치 기준 대략값) |

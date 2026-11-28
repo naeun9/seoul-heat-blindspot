@@ -271,6 +271,55 @@ function hourOf(v) {
   return Number(d.length === 3 ? d.slice(0, 1) : d.slice(0, 2));
 }
 
+
+// 운영 요일·시간 → 표시용 문자열, 야간(21시 이후까지)·주말 운영 여부
+const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+function dayLabel(days) {
+  const set = DAYS.filter((d) => days.includes(d));
+  if (set.length === 7) return '매일';
+  if (set.join() === '월,화,수,목,금') return '평일';
+  if (set.join() === '토,일') return '주말';
+  return set.join('·');
+}
+function hm(t) {
+  const m = String(t ?? '').match(/(\d{1,2}):?(\d{2})/);
+  return m ? Number(m[1]) + Number(m[2]) / 60 : NaN;
+}
+/** segs: [{days, start, end}] */
+function schedule(segs) {
+  const ok = segs.filter((g) => g.days && Number.isFinite(hm(g.start)) && Number.isFinite(hm(g.end)));
+  if (!ok.length) return null;
+  const night = ok.some((g) => {
+    const st = hm(g.start), en = hm(g.end);
+    return en >= CONFIG.nightHour || en <= 6 || en <= st; // 21시 이후 종료, 자정 넘김, 24시간
+  });
+  const weekend = ok.some((g) => /[토일]/.test(g.days));
+  const fmtT = (t) => String(t).trim().slice(0, 5);
+  // 같은 요일에 이어지는 구간은 합침 (평일 09:00~18:00 + 평일 18:00~20:00 → 평일 09:00~20:00)
+  const merged = [];
+  for (const g of ok.map((g) => ({ label: dayLabel(g.days), start: fmtT(g.start), end: fmtT(g.end) }))) {
+    const prev = merged.find((m) => m.label === g.label && m.end === g.start);
+    if (prev) prev.end = g.end;
+    else merged.push({ ...g });
+  }
+  const hours = merged.map((g) => `${g.label} ${g.start}~${g.end}`).join(' · ');
+  return { hours, night, weekend };
+}
+/** '평일 09:00~16:00', '10:00~20:00', '24시간' 같은 한 줄 운영시간 */
+function scheduleText(t) {
+  const v = String(t ?? '').trim();
+  if (!v) return null;
+  if (/24\s*시간/.test(v)) return { hours: '24시간', night: true, weekend: true };
+  const m = v.match(/(\d{1,2}:\d{2})\s*[~\-]\s*(\d{1,2}:\d{2})/);
+  if (!m) return { hours: v, night: null, weekend: null };
+  const en = hm(m[2]);
+  return {
+    hours: v,
+    night: en >= CONFIG.nightHour || en <= 6,
+    weekend: /평일/.test(v) ? false : /주말|토|일|매일/.test(v) ? true : null,
+  };
+}
+
 function readShelters(prefix, type) {
   const file = findFile(prefix);
   if (!file) {
@@ -295,6 +344,9 @@ function readShelters(prefix, type) {
     hours: col(h, '운영시간'),
     gu: col(h, '자치구', '시군구'),
   };
+  // 무더위쉼터: 기본·연장·추가 운영 요일/시작/종료 열
+  const seg = (k) => ({ use: col(h, `${k}_운영여부`), days: col(h, `${k}_요일`), start: col(h, `${k}_시작시간`), end: col(h, `${k}_종료시간`) });
+  const segCols = ['기본운영', '연장운영', '추가운영'].map(seg).filter((g) => g.days >= 0 && g.start >= 0 && g.end >= 0);
   const list = [];
   let noCoord = 0;
   for (const r of rows.slice(hi + 1)) {
@@ -303,16 +355,24 @@ function readShelters(prefix, type) {
       noCoord++;
       continue;
     }
-    const closeH = c.close >= 0 ? hourOf(r[c.close]) : NaN;
+    const sch = segCols.length
+      ? schedule(
+          segCols
+            .filter((g) => g.use < 0 || /^y/i.test(String(r[g.use]).trim()))
+            .map((g) => ({ days: String(r[g.days] ?? '').trim(), start: r[g.start], end: r[g.end] })),
+        )
+      : c.hours >= 0
+        ? scheduleText(r[c.hours])
+        : null;
     list.push({
       type,
       name: c.name >= 0 ? String(r[c.name]).trim() : '',
       addr: c.addr >= 0 ? String(r[c.addr]).trim() : '',
-      hours: c.hours >= 0 ? String(r[c.hours]).trim() : '',
+      hours: sch?.hours ?? '',
       lon: ll[0],
       lat: ll[1],
-      weekend: c.weekend >= 0 ? truthy(r[c.weekend]) : null,
-      night: c.night >= 0 ? truthy(r[c.night]) : Number.isFinite(closeH) ? closeH >= CONFIG.nightHour : null,
+      weekend: sch ? sch.weekend : c.weekend >= 0 ? truthy(r[c.weekend]) : null,
+      night: sch ? sch.night : c.night >= 0 ? truthy(r[c.night]) : null,
     });
   }
   if (noCoord) warn(`${path.basename(file)}: 좌표가 없는 ${noCoord}곳 제외`);
@@ -536,6 +596,62 @@ function buildWalk(shelters) {
 }
 
 // ---------- 실행 ----------
+// ---------- 폭염저감시설: 그늘막·쿨링포그(서울시 폭염저감시설 관리 현황), 쿨링로드(보도자료로 만든 목록) ----------
+function readFacilities(prefix, kind) {
+  const file = findFile(prefix);
+  if (!file) {
+    warn(`raw/${prefix}.* 파일이 없어 건너뜀`);
+    return [];
+  }
+  const rows = readRows(file);
+  const hi = headerIndex(rows, (h) => h.some((c) => /경도/.test(c)) && h.some((c) => /위도/.test(c)), 30);
+  if (hi < 0) {
+    warn(`${path.basename(file)}: 경도·위도 열을 찾지 못해 건너뜀`);
+    return [];
+  }
+  const h = rows[hi].map((x) => String(x ?? '').trim());
+  const c = {
+    name: col(h, '설치장소명', '이름', '명칭'),
+    sort: col(h, '종류', '구분'),
+    lon: col(h, '경도'),
+    lat: col(h, '위도'),
+    gu: col(h, '시군구'),
+    // '읍면동(행정동)'은 머리행 아래 줄에 적혀 있음
+    dong: rows.slice(hi, hi + 4).map((r) => r.findIndex((x) => /읍면동|행정동/.test(String(x ?? '')))).find((i) => i >= 0) ?? -1,
+  };
+  const list = [];
+  let byName = 0;
+  let bad = 0;
+  for (const r of rows.slice(hi + 1)) {
+    if (!/^\d+$/.test(String(r[0] ?? '').trim()) && !String(r[c.name] ?? '').trim()) continue;
+    const ll = toLonLat(num(r[c.lon]), num(r[c.lat]));
+    const at = ll ? dongAt(...ll) : null;
+    // 좌표가 틀렸거나(예: 경도 120) 서울 밖이면 적힌 행정동 이름으로 동만 맞춤 (지도엔 안 그림)
+    const gu = c.gu >= 0 ? r[c.gu] : '';
+    const dn = String(r[c.dong] ?? '').trim();
+    // '전농제1동' 같은 공식 표기는 경계 자료의 '전농1동'으로도 찾아봄
+    const code =
+      at ?? (c.dong >= 0 ? byKey.get(dongKey(gu, dn)) ?? byKey.get(dongKey(gu, dn.replace(/제(\d+(?:·\d+)*가?동)$/, '$1'))) : null) ?? null;
+    if (!code) {
+      bad++;
+      continue;
+    }
+    if (!at) byName++;
+    list.push({
+      kind,
+      name: c.name >= 0 ? String(r[c.name] ?? '').trim() : '',
+      sort: c.sort >= 0 ? String(r[c.sort] ?? '').trim() : '',
+      lon: at ? ll[0] : null,
+      lat: at ? ll[1] : null,
+      code,
+    });
+  }
+  if (byName) warn(`${path.basename(file)}: 좌표가 틀린 ${byName}곳은 행정동 이름으로만 셈 (지도 표시 제외)`);
+  if (bad) warn(`${path.basename(file)}: 위치를 알 수 없는 ${bad}행 제외`);
+  log(`  ${path.basename(file)}: ${list.length}곳`);
+  return list;
+}
+
 log('기온');
 const temp = buildTemperature();
 log('쉼터');
@@ -545,6 +661,8 @@ const shelters = [
   ...readShelters('shelter_library', 'library'),
 ];
 for (const s of shelters) s.code = dongAt(s.lon, s.lat);
+log('폭염저감시설');
+const facilities = [...readFacilities('shade', 'shade'), ...readFacilities('coolingfog', 'fog'), ...readFacilities('coolingroad', 'road')];
 log('도보 접근권');
 const walk = buildWalk(shelters);
 log('인구');
@@ -564,8 +682,15 @@ for (const d of dongs) {
       climate: own.filter((s) => s.type === 'climate').length,
       library: own.filter((s) => s.type === 'library').length,
       total: own.length,
+      // 같은 주소(한 건물)에 여러 시설이 지정된 경우가 있어 건물 기준 개수도 셈
+      places: new Set(own.map((s) => s.addr.replace(/\s*\(.*\)\s*$/, '').replace(/\s+/g, ' ').trim() || `${s.lat.toFixed(5)},${s.lon.toFixed(5)}`)).size,
       night: own.filter((s) => s.night).length,
       weekend: own.filter((s) => s.weekend).length,
+    },
+    facilities: {
+      shade: facilities.filter((f) => f.code === d.code && f.kind === 'shade').length,
+      fog: facilities.filter((f) => f.code === d.code && f.kind === 'fog').length,
+      road: facilities.filter((f) => f.code === d.code && f.kind === 'road').length,
     },
   };
 }
@@ -583,6 +708,9 @@ const meta = {
     walk: Object.keys(walk).length > 0,
     night: shelters.some((s) => s.night !== null),
     weekend: shelters.some((s) => s.weekend !== null),
+    shade: facilities.some((f) => f.kind === 'shade'),
+    fog: facilities.some((f) => f.kind === 'fog'),
+    road: facilities.some((f) => f.kind === 'road'),
   },
 };
 
@@ -598,4 +726,15 @@ fs.writeFileSync(
     })),
   }),
 );
-log(`\n완료 → public/data/stats.json, shelters.geojson (쉼터 ${shelters.length}곳)`);
+fs.writeFileSync(
+  path.join(OUT, 'facilities.geojson'),
+  JSON.stringify({
+    type: 'FeatureCollection',
+    features: facilities.filter((f) => f.lon != null).map(({ lon, lat, ...p }) => ({
+      type: 'Feature',
+      properties: p,
+      geometry: { type: 'Point', coordinates: [Number(lon.toFixed(6)), Number(lat.toFixed(6))] },
+    })),
+  }),
+);
+log(`\n완료 → public/data/stats.json, shelters.geojson (쉼터 ${shelters.length}곳), facilities.geojson (폭염저감시설 ${facilities.length}곳)`);

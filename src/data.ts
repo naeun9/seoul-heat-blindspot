@@ -12,7 +12,11 @@ export type DongStat = {
   pop65: number | null;
   solo65: number | null;
   walkOutside: number | null;
-  shelters: { heat: number; climate: number; library: number; total: number; night: number; weekend: number };
+  shelters: { heat: number; climate: number; library: number; total: number;
+    /** 건물(주소) 기준 개수 */
+    places?: number; night: number; weekend: number };
+  /** 폭염저감시설 개수: 그늘막, 쿨링포그, 쿨링로드 */
+  facilities?: { shade: number; fog: number; road: number };
 };
 
 export type Stats = {
@@ -21,7 +25,7 @@ export type Stats = {
     period: string;
     hotThreshold: number;
     walkMeters: number;
-    has: { temp: boolean; pop65: boolean; solo65: boolean; shelters: boolean; walk: boolean; night: boolean; weekend: boolean };
+    has: { temp: boolean; pop65: boolean; solo65: boolean; shelters: boolean; walk: boolean; night: boolean; weekend: boolean; shade?: boolean; fog?: boolean; road?: boolean };
   };
   dongs: Record<string, DongStat>;
 };

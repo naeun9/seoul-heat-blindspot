@@ -1131,3 +1131,934 @@ button.tool.on {
   color: var(--muted);
   font-size: 14px;
 }
+
+.near-map.zooming .leaflet-overlay-pane,
+.near-map.zooming .leaflet-tooltip-pane {
+  visibility: hidden;
+}
+
+button.nr-name {
+  all: unset;
+  cursor: pointer;
+  flex: 1;
+}
+button.nr-name:hover {
+  text-decoration: underline;
+}
+button.nr-name:focus-visible {
+  outline: 2px solid #1e96dc;
+  outline-offset: 2px;
+}
+.near-pop .leaflet-popup-content {
+  margin: 12px 14px;
+  font-family: inherit;
+  min-width: 190px;
+}
+.near-pop .np-name {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+}
+.near-pop p {
+  margin: 4px 0 0;
+}
+.near-pop .np-dist {
+  font-size: 15px;
+  font-weight: 650;
+  color: #0b74b8;
+}
+.near-pop .np-meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.near-pop .np-route {
+  display: block;
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 6px;
+  background: #fee500;
+  color: #17211d;
+  text-align: center;
+  font-weight: 650;
+  text-decoration: none;
+}
+.near-map .leaflet-tooltip.near-num {
+  cursor: pointer;
+}
+
+/* 내 주변 쉼터: 왼쪽 패널 + 지도 */
+.app.near-app {
+  grid-template-columns: 380px 1fr;
+}
+.near-app .near-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid var(--rule);
+  padding-top: 20px;
+}
+.near-app .near-result h3 {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.nr-origin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 750;
+  color: var(--ink);
+}
+.nr-origin i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4px var(--ink);
+  flex: none;
+}
+.nr-first {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.nr-first b {
+  display: block;
+  font-size: 20px;
+  line-height: 1.3;
+}
+.nr-first small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.nr-first:hover b {
+  text-decoration: underline;
+}
+.nr-first:focus-visible {
+  outline: 2px solid #1e96dc;
+  outline-offset: 3px;
+}
+.near-app .nr-first .near-no {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+  flex: none;
+  margin-top: 1px;
+}
+.pick-pop .leaflet-popup-content-wrapper {
+  padding: 0;
+  border-radius: 8px;
+}
+.pick-pop .leaflet-popup-content {
+  margin: 0;
+}
+.pick-here {
+  all: unset;
+  display: block;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  color: #fff;
+  background: var(--ink);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pick-here:hover {
+  background: #2c3a34;
+}
+.pick-pop .leaflet-popup-tip {
+  background: var(--ink);
+}
+@media (max-width: 960px) {
+  .app.near-app {
+    display: flex;
+  }
+}
+.nr-origin i {
+  margin-left: 4px;
+}
+.near-app .nr-foot {
+  margin-top: 6px;
+}
+.near-map.leaflet-container:focus:not(:focus-visible) {
+  outline: none;
+}
+.near-app .panel.left {
+  overflow-y: auto;
+}
+.near-app .panel.left .nr-foot {
+  margin-top: 6px;
+}
+/* 지도 클릭 시 컨테이너에 굵은 테두리가 생기지 않게 */
+.leaflet-container:focus,
+.leaflet-container:focus-visible {
+  outline: none;
+}
+
+.nr-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+.nr-list li {
+  border-bottom: 1px solid var(--rule);
+}
+.nr-row {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 2px;
+  cursor: pointer;
+}
+.nr-row:focus-visible {
+  outline: 2px solid #1e96dc;
+  outline-offset: -2px;
+}
+.nr-row .nr-name {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+}
+.nr-row .nr-name small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.nr-row:hover .nr-name {
+  text-decoration: underline;
+}
+.nr-m {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0b74b8;
+  font-variant-numeric: tabular-nums;
+}
+.nr-detail {
+  padding: 0 2px 14px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.nr-detail .route {
+  margin-top: 8px;
+  padding: 10px;
+  font-size: 15px;
+}
+.near-app .near-result {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.leaflet-tooltip.origin-tag {
+  background: var(--ink);
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 14px;
+  font-weight: 650;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+.leaflet-tooltip.origin-tag::before {
+  border-top-color: var(--ink);
+}
+
+.back-home {
+  display: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 7px 12px;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  background-clip: padding-box;
+  border-radius: 6px;
+  background-color: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.has-origin .back-home {
+  display: block;
+}
+.back-home:hover {
+  background-color: var(--soft);
+}
+
+/* 두 페이지 왼쪽 메뉴 폭 통일 */
+.app {
+  --left: 380px;
+}
+@media (max-width: 1200px) {
+  .app {
+    --left: 340px;
+  }
+  .app.near-app {
+    grid-template-columns: 340px 1fr;
+  }
+}
+
+/* ===== 글자 크기 통일: 4단계 (제목 27 · 본문 17 · 보조 15 · 설명 13) =====
+   #root를 붙여 위쪽에 흩어진 크기 지정보다 항상 우선 */
+#root .brand h1,
+#root .detail h2 {
+  font-size: 27px;
+}
+/* 본문: 목록 이름·값, 표 내용, 정책, 입력창, 쉼터 이름 */
+#root .rank .nm,
+#root .rank .val,
+#root .facts td,
+#root .policies li,
+#root .search,
+#root .place-search input,
+#root .nr-row .nr-name,
+#root .nr-m,
+#root .empty p,
+#root .near-pop .np-name {
+  font-size: 17px;
+}
+/* 보조: 탭·메뉴·버튼, 섹션 제목, 구 이름, 순위 번호, 주소 */
+#root .brand p,
+#root h2,
+#root .detail h3,
+#root .detail .gu,
+#root .tabs button,
+#root .daynight button,
+#root .page-nav a,
+#root .place-search label,
+#root .rank .no,
+#root .rank .nm small,
+#root .more,
+#root .tool,
+#root .close,
+#root .route,
+#root .pick-here,
+#root .back-home,
+#root .ranks dt,
+#root .rank-of,
+#root .nr-detail,
+#root .nr-row .nr-name small,
+#root .place-results b,
+#root .near-pop .np-dist,
+#root .leaflet-tooltip.origin-tag,
+#root .dong-tip {
+  font-size: 15px;
+}
+/* 설명: 안내 문구, 출처, 범례, 검색 후보 보조줄 */
+#root .note,
+#root .sources,
+#root .legend,
+#root .place-results small,
+#root .place-results .none,
+#root .near-pop .np-meta,
+#root .flag {
+  font-size: 13px;
+}
+
+/* 오른쪽 상세: 한 단계 작게 */
+#root .detail h2 {
+  font-size: 24px;
+}
+#root .ranks dd {
+  font-size: 22px;
+}
+#root .ranks dd.sub {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 2px;
+}
+#root .facts th,
+#root .facts td,
+#root .policies li {
+  font-size: 15px;
+}
+
+/* ===== 오른쪽 동 상세 ===== */
+.dt {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.dt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+#root .dt-gu {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+#root .dt-name {
+  margin: 2px 0 0;
+  font-size: 27px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+#root .dt-label {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.dt-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dt-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 17px;
+  color: var(--ink);
+}
+.dt-rows li:first-child {
+  border-top: 1px solid var(--rule);
+}
+.dt-rows .k small {
+  margin-left: 8px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.dt-rows b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.dt-rows .rk {
+  font-size: 20px;
+}
+.dt-rows li.on {
+  background: #fbe9e3;
+  box-shadow: inset 3px 0 0 var(--heat);
+}
+.dt-rows li.on .rk {
+  color: var(--heat-deep);
+}
+.dt-policies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dt-policies li {
+  font-size: 17px;
+  font-weight: 600;
+  padding: 10px 12px;
+  background: var(--soft);
+  border-radius: 6px;
+}
+
+/* ===== 낮/밤 토글: 미끄러지는 손잡이 ===== */
+#root .daynight {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: #f6efe4;
+  transition: background-color 0.3s ease;
+}
+#root .daynight.night {
+  background: #f3e4ec;
+}
+#root .daynight .thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: #f59e0b;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.2, 1), background-color 0.3s ease;
+}
+#root .daynight.night .thumb {
+  transform: translateX(100%);
+  background: #6b1d5c;
+}
+#root .daynight button,
+#root .daynight button.on,
+#root .daynight button.on.night {
+  position: relative;
+  z-index: 1;
+  background: none;
+  box-shadow: none;
+  padding: 8px 18px;
+  color: var(--muted);
+  transition: color 0.3s ease;
+}
+#root .daynight.day button.on {
+  color: #fff;
+}
+#root .daynight.night button.on {
+  color: #f6e7a8;
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .daynight .thumb,
+  #root .daynight,
+  #root .daynight button {
+    transition: none;
+  }
+}
+
+/* 순위: 줄 + 막대 */
+.dt-ranks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.dt-ranks .line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 17px;
+}
+.dt-ranks .k small {
+  margin-left: 8px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.dt-ranks .rk {
+  font-size: 22px;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+.dt-ranks .bar {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.dt-ranks .bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #9aa6a0;
+}
+.dt-ranks li.on .rk {
+  color: var(--heat-deep);
+}
+.dt-ranks li.on .bar i {
+  background: var(--heat);
+}
+/* 현황: 회색 타일 두 개 */
+.dt-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+.dt-facts div {
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.dt-facts dt {
+  font-size: 15px;
+  color: var(--muted);
+}
+.dt-facts dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* 정책: 현황 타일과 구분되게 왼쪽 빨간 선 */
+.dt-policies li {
+  background: none;
+  border-radius: 0;
+  padding: 4px 0 4px 12px;
+  border-left: 3px solid var(--heat);
+}
+
+/* 순위: 막대 없이 줄 구분 + 지금 탭 강조 */
+.dt-ranks {
+  gap: 0;
+  border-top: 1px solid var(--rule);
+}
+.dt-ranks li {
+  padding: 12px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.dt-ranks li.on {
+  background: #fbe9e3;
+  box-shadow: inset 3px 0 0 var(--heat);
+}
+.dt-ranks .line {
+  align-items: center;
+}
+
+/* 순위: 지금 탭 하나를 크게 + 나머지 둘 작게 */
+.dt-hero .k {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--heat-deep);
+}
+.dt-hero .v {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--heat-deep);
+}
+.dt-hero .v b {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  margin-right: 2px;
+}
+.dt-hero .v span {
+  margin-left: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.dt-hero .sub {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.dt-sub {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 14px 0 0;
+  border-top: 1px solid var(--rule);
+}
+.dt-sub div {
+  padding: 12px 0 0;
+}
+.dt-sub div + div {
+  border-left: 1px solid var(--rule);
+  padding-left: 16px;
+}
+.dt-sub dt {
+  font-size: 15px;
+  color: var(--muted);
+}
+.dt-sub dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.dt-sub dd small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.dt-hero.night .k,
+.dt-hero.night .v {
+  color: #6b1d5c;
+}
+
+/* 기온은 이름 옆에 같은 줄로, 튀지 않게 */
+.dt-hero .k,
+.dt-sub dt {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.dt-hero .k .t,
+.dt-sub dt .t {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.dt-sub div + div dt {
+  padding-right: 0;
+}
+.dt-sub div:first-child {
+  padding-right: 16px;
+}
+
+.dt-sub dt {
+  display: block;
+}
+.dt-sub dd .t {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ===== 오른쪽 패널: 동을 누르면 스르륵 열리고 닫기로 스르륵 닫힘 ===== */
+.app {
+  transition: grid-template-columns 0.32s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.app.closed {
+  grid-template-columns: var(--left) 1fr 0px;
+}
+.app:not(.near-app) .panel.right {
+  padding: 0;
+  overflow: hidden;
+}
+.right-inner {
+  width: var(--right);
+  min-width: var(--right);
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  padding: 24px 22px 18px;
+}
+.app.closed .panel.right {
+  border-left-color: transparent;
+}
+.panel.left .sources {
+  margin-top: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app {
+    transition: none;
+  }
+}
+@media (max-width: 960px) {
+  .app.closed .panel.right {
+    display: none;
+  }
+  .right-inner {
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/* ===== 오른쪽 패널: 지도 크기는 그대로 두고 위에 겹쳐서 밀려 들어옴 (지도 흔들림 방지) ===== */
+@media (min-width: 961px) {
+  .app:not(.near-app),
+  .app:not(.near-app).closed {
+    position: relative;
+    grid-template-columns: var(--left) 1fr;
+    transition: none;
+  }
+  .app:not(.near-app) .panel.right {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--right);
+    z-index: 1000;
+    transform: translateX(0);
+    transition: transform 0.32s cubic-bezier(0.3, 0.7, 0.2, 1);
+    box-shadow: -6px 0 18px rgba(0, 0, 0, 0.08);
+  }
+  .app:not(.near-app).closed .panel.right {
+    transform: translateX(100%);
+    box-shadow: none;
+  }
+  /* 줌 버튼이 패널에 가리지 않게 같이 비켜남 */
+  .app:not(.near-app) .map-wrap .leaflet-right {
+    transform: translateX(calc(-1 * var(--right)));
+    transition: transform 0.32s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .app:not(.near-app).closed .map-wrap .leaflet-right {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app:not(.near-app) .panel.right,
+  .app:not(.near-app) .map-wrap .leaflet-right {
+    transition: none;
+  }
+}
+.dt-sub dd .t {
+  display: block;
+  margin: 2px 0 0;
+}
+
+/* 쉼터 점 툴팁: 동 툴팁보다 크게 */
+#root .leaflet-tooltip.shelter-tip {
+  font-size: 16px;
+  line-height: 1.45;
+  padding: 8px 12px;
+}
+#root .leaflet-tooltip.shelter-tip b {
+  font-size: 17px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 내 주변 쉼터: 제목 + 처음 화면 */
+#root .near-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+.near-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ne-total {
+  background: #eaf5fc;
+  border-radius: 10px;
+  padding: 18px 18px 16px;
+  color: #0b5f96;
+  font-size: 17px;
+  font-weight: 650;
+}
+.ne-total b {
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-right: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.ne-total p {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: #3b6f91;
+}
+.ne-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ne-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.ne-steps i {
+  font-style: normal;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  background: #1e96dc;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+/* 쉼터 운영 표시 */
+.open-tags {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.open-tags i {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.open-tags i.night {
+  background: #f1e3ee;
+  color: #6b1d5c;
+}
+.open-tags i.weekend {
+  background: #e3f1fa;
+  color: #0b5f96;
+}
+#root .nr-detail .nr-hours {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+#root .nr-detail .nr-hours span {
+  display: block;
+}
+
+/* 운영시간: 요일 | 시간 표 */
+#root .nr-detail .nr-hours {
+  margin: 0 0 6px;
+  padding: 10px 12px;
+  background: var(--soft);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#root .nr-hours div {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: baseline;
+}
+#root .nr-hours dt {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+}
+#root .nr-hours dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 낮/밤 토글: 지도 가운데 위 */
+#root .daynight.on-map {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  margin: 0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  background: #fff8ee;
+}
+#root .daynight.on-map.night {
+  background: #f8edf3;
+}
+@media (min-width: 961px) {
+  /* 오른쪽 패널이 열리면 보이는 지도 영역 가운데로 */
+  #root .app:not(.closed) .daynight.on-map {
+    left: calc(50% - var(--right) / 2);
+    transition: left 0.32s cubic-bezier(0.3, 0.7, 0.2, 1), background-color 0.3s ease;
+  }
+  #root .app.closed .daynight.on-map {
+    transition: left 0.32s cubic-bezier(0.3, 0.7, 0.2, 1), background-color 0.3s ease;
+  }
+}
+/* 출처 문구 한 단계 작게 */
+#root .sources {
+  font-size: 11.5px;
+  line-height: 1.5;
+}

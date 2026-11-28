@@ -61,21 +61,22 @@ export const METRICS: Metric[] = [
   },
   {
     id: 'walkGap',
-    label: '쉼터 도보 5분 밖',
+    label: '쉼터까지 5분 넘는 땅',
     unit: '%',
     higherIsWorse: true,
     digits: 0,
     available: (s) => s.meta.has.walk,
-    note: (s) => `동 면적 중 쉼터에서 직선 ${s.meta.walkMeters}m 넘게 떨어진 비율`,
+    note: (s) => `동네 땅 중 가장 가까운 쉼터까지 걸어서 5분(직선 ${s.meta.walkMeters}m)이 넘는 곳의 비율. 85%면 동네 대부분이 쉼터에서 멀다는 뜻`,
   },
   {
     id: 'shelterPer1000',
-    label: '고령인구 1,000명당 쉼터',
-    unit: '곳',
-    higherIsWorse: false,
-    digits: 2,
+    // 이름은 예전 그대로지만 값은 '쉼터 1곳이 맡는 어르신 수' (클수록 부족, 정수라 읽기 쉬움)
+    label: '쉼터 1곳당 어르신',
+    unit: '명',
+    higherIsWorse: true,
+    digits: 0,
     available: (s) => s.meta.has.shelters && s.meta.has.pop65,
-    note: () => '65세 이상 인구 1,000명당 쉼터 수',
+    note: () => '65세 이상 인구 ÷ 쉼터 수 (같은 건물은 한 곳)',
   },
   {
     id: 'pop65',
@@ -117,7 +118,11 @@ export function rawValue(d: DongStat | undefined, id: Exclude<MetricId, 'priorit
     case 'solo65':
       return d.solo65;
     case 'shelterPer1000':
-      return d.pop65 ? (d.shelters.total / d.pop65) * 1000 : null;
+      {
+        const n = d.shelters.places ?? d.shelters.total;
+        // 쉼터가 0곳이면 어르신 전체를 한 곳이 맡는 것보다 나쁘게 (최댓값 쪽으로)
+        return d.pop65 == null ? null : d.pop65 / Math.max(n, 0.5);
+      }
   }
 }
 
@@ -181,10 +186,10 @@ export function score(stats: Stats, metric: MetricId, heatWeight: number): Score
   // 쉼터 부족: 도보 5분 밖 면적이 넓을수록 1에 가깝게.
   // 접근권 자료가 없으면 고령인구 대비 쉼터 수, 그것도 없으면 쉼터 수로
   let gapPct: Map<string, number>;
-  if (values.walkGap.size) {
-    gapPct = pct.walkGap;
-  } else if (values.shelterPer1000.size) {
-    gapPct = new Map([...pct.shelterPer1000].map(([k, v]) => [k, 1 - v]));
+  // 쉼터 부족 = 어르신 수 대비 쉼터(건물) 수가 적은 순.
+  // (도보 거리 기준은 산·공원 땅까지 '쉼터에서 먼 곳'으로 잡혀 산을 낀 동이 위로 올라와서 쓰지 않음)
+  if (values.shelterPer1000.size) {
+    gapPct = pct.shelterPer1000;
   } else {
     const counts = new Map(codes.map((c) => [c, stats.dongs[c].shelters.total]));
     gapPct = new Map([...percentiles(counts)].map(([k, v]) => [k, 1 - v]));
@@ -222,24 +227,29 @@ export function policiesFor(code: string, stats: Stats, s: Scored): Policy[] {
   const heat = s.heatPct.get(code);
   const gap = s.gapPct.get(code);
   const per = rawValue(d, 'shelterPer1000');
-  const far = rawValue(d, 'walkGap');
   const nightPct = s.pct.tempNight.get(code);
 
   if (gap != null && gap >= 0.8)
     out.push({
       title: '쉼터 추가 지정',
       reason:
-        far != null
-          ? `동 면적 ${far.toFixed(0)}%가 쉼터 도보 5분 밖, 쉼터 부족 ${pctTxt(gap)}`
-          : per != null
-            ? `65세 이상 1,000명당 쉼터 ${per.toFixed(2)}곳, 쉼터 부족 ${pctTxt(gap)}`
-            : `동 안 쉼터 ${d.shelters.total}곳, 쉼터 부족 ${pctTxt(gap)}`,
+        per != null
+          ? `쉼터 1곳당 어르신 ${Math.round(per).toLocaleString()}명, 쉼터 부족 ${pctTxt(gap)}`
+          : `동 안 쉼터 ${d.shelters.places ?? d.shelters.total}곳, 쉼터 부족 ${pctTxt(gap)}`,
     });
-  if (heat != null && heat >= 0.8)
+  // 더운 동인데 그늘막·쿨링포그가 서울 동 평균보다 적으면 설치, 더운 동이면 도로 물뿌리기
+  if (heat != null && heat >= 0.8) {
+    const f = d.facilities;
+    if (f && (stats.meta.has.shade || stats.meta.has.fog) && f.shade + f.fog < cityAvgCooling(stats))
+      out.push({
+        title: '그늘막·쿨링포그 설치',
+        reason: `일 최고기온 평균 ${d.tempDmax!.toFixed(1)}℃, 그늘막 ${f.shade}개·쿨링포그 ${f.fog}개`,
+      });
     out.push({
-      title: '물뿌리기·그늘막 배치',
+      title: '도로 물뿌리기',
       reason: `일 최고기온 평균 ${d.tempDmax!.toFixed(1)}℃, 더위 ${pctTxt(heat)}`,
     });
+  }
   const nightHot = nightPct ?? heat;
   if (stats.meta.has.night && d.shelters.total > 0 && d.shelters.night === 0 && nightHot != null && nightHot >= 0.6)
     out.push({
@@ -266,6 +276,16 @@ export function policiesFor(code: string, stats: Stats, s: Scored): Policy[] {
   const pri = heat != null && gap != null ? 0.5 * heat + 0.5 * gap : null;
   if (pri != null && pri >= 0.8) out.push({ title: '에너지바우처 안내', reason: '더위와 쉼터 부족이 함께 높은 동' });
   return out;
+}
+
+/** 동 하나당 그늘막+쿨링포그 평균 개수 */
+let coolingAvg: number | null = null;
+function cityAvgCooling(stats: Stats) {
+  if (coolingAvg == null) {
+    const v = Object.values(stats.dongs).map((d) => (d.facilities?.shade ?? 0) + (d.facilities?.fog ?? 0));
+    coolingAvg = v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
+  }
+  return coolingAvg;
 }
 
 export function fmt(v: number | null | undefined, digits: number) {
