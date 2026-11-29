@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Loaded, ShelterType } from './data';
 import { loadData } from './data';
 import type { MetricId, Scored } from './metrics';
-import { fmt, metricById, policiesFor, score } from './metrics';
+import { fmt, metricById, policiesFor, rawValue, score } from './metrics';
 import MapView, { rampFor, colorFor } from './MapView';
 import { NearPage, PageNav } from './NearPage';
 
@@ -254,9 +254,15 @@ function Detail({ code, data, scored, heatMode, active, onClose }: { code: strin
         ? ['낮에 더운 순서', scored.heatRank.get(code), active === 'heat', `평균 최고 ${fmt(d.tempDmax, 1)}℃`]
         : ['밤에 더운 순서', ranksOf(scored.pct.tempNight).get(code), active === 'heat', `평균 최저 ${fmt(d.tempNight, 1)}℃`],
     );
-  if (has.shelters) ranks.push(['쉼터 부족한 순서', scored.gapRank.get(code), active === 'gap', '']);
+  {
+    const per = rawValue(d, 'shelterPer1000');
+    if (has.shelters && per != null)
+      ranks.push(['쉼터 부족한 순서', scored.gapRank.get(code), active === 'gap', `1곳당 어르신 ${fmt(per, 0)}명`]);
+    else if (has.shelters) ranks.push(['쉼터 부족한 순서', scored.gapRank.get(code), active === 'gap', '']);
+  }
 
   const facts: [string, string][] = [];
+  if (has.popTotal && d.popTotal != null) facts.push(['인구', `${fmt(d.popTotal, 0)}명`]);
   if (has.pop65) facts.push(['65세 이상', `${fmt(d.pop65, 0)}명`]);
   if (has.shelters) facts.push(['쉼터', `${d.shelters.places ?? d.shelters.total}곳`]);
   if (has.shade) facts.push(['그늘막', `${d.facilities?.shade ?? 0}개`]);

@@ -10,6 +10,8 @@ export type DongStat = {
   sensors?: number;
   tempImputed?: boolean;
   pop65: number | null;
+  /** 전체 등록인구 */
+  popTotal?: number | null;
   solo65: number | null;
   walkOutside: number | null;
   shelters: { heat: number; climate: number; library: number; total: number;
@@ -25,7 +27,7 @@ export type Stats = {
     period: string;
     hotThreshold: number;
     walkMeters: number;
-    has: { temp: boolean; pop65: boolean; solo65: boolean; shelters: boolean; walk: boolean; night: boolean; weekend: boolean; shade?: boolean; fog?: boolean; road?: boolean };
+    has: { temp: boolean; pop65: boolean; solo65: boolean; shelters: boolean; walk: boolean; popTotal?: boolean; night: boolean; weekend: boolean; shade?: boolean; fog?: boolean; road?: boolean };
   };
   dongs: Record<string, DongStat>;
 };

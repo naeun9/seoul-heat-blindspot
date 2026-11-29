@@ -55,7 +55,10 @@ function decode(buf) {
 
 function findFile(prefix) {
   if (!fs.existsSync(RAW)) return null;
-  const f = fs.readdirSync(RAW).find((n) => n.startsWith(prefix) && /\.(csv|txt|xlsx|xls)$/i.test(n));
+  // 'population'이 'population_total'까지 잡지 않게: 접두어 바로 뒤는 '.' 또는 확장자 앞 부분만 허용
+  const f = fs
+    .readdirSync(RAW)
+    .find((n) => n.startsWith(prefix) && /\.(csv|txt|xlsx|xls)$/i.test(n) && !/^[_-][a-z]/i.test(n.slice(prefix.length)));
   return f ? path.join(RAW, f) : null;
 }
 
@@ -85,6 +88,11 @@ const col = (header, ...patterns) =>
 const dongGeo = JSON.parse(fs.readFileSync(path.join(OUT, 'dong.geojson'), 'utf8'));
 const dongs = dongGeo.features.map((f) => f.properties);
 const byKey = new Map(dongs.map((d) => [dongKey(d.gu, d.dong), d.code]));
+// 경계 자료의 '상일제1동' 같은 이름은 통계표의 '상일1동'으로도 찾을 수 있게
+for (const d of dongs) {
+  const alt = d.dong.replace(/제(\d+(?:·\d+)*가?동)$/, '$1');
+  if (alt !== d.dong && !byKey.has(dongKey(d.gu, alt))) byKey.set(dongKey(d.gu, alt), d.code);
+}
 const guList = [...new Set(dongs.map((d) => d.gu))];
 
 function dongAt(lon, lat) {
@@ -447,6 +455,48 @@ function seoulStat(rows) {
 }
 
 // ---------- 3. 인구 ----------
+// 전체 등록인구: 서울시 등록인구(동별) 통계 — 가장 최근 달의 '합계 (명) / 소계' 열
+function buildPopulationTotal() {
+  const file = findFile('population_total');
+  if (!file) {
+    warn('raw/population_total.* 파일이 없어 전체 인구를 건너뜀');
+    return {};
+  }
+  const rows = readRows(file);
+  const st = seoulStat(rows);
+  if (!st || st.guOnly) {
+    warn(`${path.basename(file)}: 동 단위 자료가 아니어서 건너뜀`);
+    return {};
+  }
+  const heads = rows.slice(0, st.hi + 1).filter((r) => /^동별\(\d\)$/.test(String(r[0] ?? '').trim()));
+  const cols = st.h
+    .map((_, i) => i)
+    .filter((i) => i >= st.first)
+    .filter((i) => {
+      const parts = heads.map((r) => String(r[i] ?? '').trim());
+      return parts.some((x) => /^합계/.test(x)) && parts.some((x) => /^(소계|계)$/.test(x));
+    });
+  const periodOf = (i) => heads.map((r) => String(r[i] ?? '').trim()).find((x) => /^\d{4}/.test(x)) ?? '';
+  const col = cols.sort((a, b) => periodOf(a).localeCompare(periodOf(b))).at(-1);
+  if (col == null) {
+    warn(`${path.basename(file)}: '합계 / 소계' 열을 찾지 못해 건너뜀`);
+    return {};
+  }
+  const out = {};
+  let missed = 0;
+  for (const { gu, dong, r } of st.data) {
+    const code = byKey.get(dongKey(gu, dong)) ?? byKey.get(dongKey(gu, dong.replace(/제(\d+(?:·\d+)*가?동)$/, '$1')));
+    if (!code) {
+      missed++;
+      continue;
+    }
+    out[code] = num(r[col]);
+  }
+  if (missed) warn(`전체 인구: 경계와 이름이 맞지 않는 동 ${missed}개`);
+  log(`  전체 인구(${periodOf(col)}): ${Object.keys(out).length}개 동`);
+  return out;
+}
+
 function buildPopulation() {
   const file = findFile('population');
   if (!file) {
@@ -702,6 +752,7 @@ log('도보 접근권');
 const walk = buildWalk(shelters);
 log('인구');
 const pop = buildPopulation();
+const popTotal = buildPopulationTotal();
 const solo = buildSolo();
 
 const stats = {};
@@ -710,6 +761,7 @@ for (const d of dongs) {
   stats[d.code] = {
     ...(temp[d.code] ?? {}),
     pop65: pop[d.code]?.pop65 ?? null,
+    popTotal: popTotal[d.code] ?? null,
     solo65: solo[d.code] ?? null,
     walkOutside: walk[d.code] ?? null,
     shelters: {
@@ -738,6 +790,7 @@ const meta = {
   has: {
     temp: Object.keys(temp).length > 0,
     pop65: Object.keys(pop).length > 0,
+    popTotal: Object.keys(popTotal).length > 0,
     solo65: Object.keys(solo).length > 0,
     shelters: shelters.length > 0,
     walk: Object.keys(walk).length > 0,

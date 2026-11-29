@@ -70,7 +70,7 @@ export const METRICS: Metric[] = [
   },
   {
     id: 'shelterPer1000',
-    // 이름은 예전 그대로지만 값은 '쉼터 1곳이 맡는 어르신 수' (클수록 부족, 정수라 읽기 쉬움)
+    // 쉼터 1곳당 어르신: 65세 이상 인구 ÷ 쉼터 수 (같은 건물은 한 곳)
     label: '쉼터 1곳당 어르신',
     unit: '명',
     higherIsWorse: true,
@@ -100,6 +100,7 @@ export const METRICS: Metric[] = [
 
 export const metricById = (id: MetricId) => METRICS.find((m) => m.id === id)!;
 
+/** 서울 전체: 쉼터 수 ÷ 65세 이상 인구 (score()가 처음 불릴 때 계산) */
 export function rawValue(d: DongStat | undefined, id: Exclude<MetricId, 'priority'>): number | null {
   if (!d) return null;
   switch (id) {
@@ -120,8 +121,7 @@ export function rawValue(d: DongStat | undefined, id: Exclude<MetricId, 'priorit
     case 'shelterPer1000':
       {
         const n = d.shelters.places ?? d.shelters.total;
-        // 쉼터가 0곳이면 어르신 전체를 한 곳이 맡는 것보다 나쁘게 (최댓값 쪽으로)
-        return d.pop65 == null ? null : d.pop65 / Math.max(n, 0.5);
+        return d.pop65 && n ? d.pop65 / n : null;
       }
   }
 }
