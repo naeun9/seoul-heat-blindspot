@@ -223,6 +223,29 @@ function buildTemperature() {
   }
   if (broken) warn(`평균기온이 서울 중앙값(${med.toFixed(1)}℃)과 3℃ 넘게 차이 나는 센서 ${broken}개 제외`);
 
+  // 일 최고기온 평균·밤 최저기온 평균도 따로 같은 기준으로 확인 (평균은 정상인데 최고·최저만 튀는 센서)
+  const dmaxOf = (s) => {
+    const v = [...s.days.values()];
+    return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null;
+  };
+  const nightOf = (s) => {
+    const v = [...s.nights.values()].filter((x) => x.n >= 4);
+    return v.length ? v.reduce((t, x) => t + x.min, 0) / v.length : null;
+  };
+  for (const [key, fn, label] of [['dmaxBad', dmaxOf, '일 최고기온 평균'], ['nightBad', nightOf, '밤 최저기온 평균']]) {
+    const vals = [...sensors.values()].filter((s) => s.n).map(fn).filter((x) => x != null).sort((a, b) => a - b);
+    const m = vals[Math.floor(vals.length / 2)];
+    let bad = 0;
+    for (const s of sensors.values()) {
+      const v = s.n ? fn(s) : null;
+      if (v != null && Math.abs(v - m) > 3) {
+        s[key] = true;
+        bad++;
+      }
+    }
+    if (bad) warn(`${label}이 서울 중앙값(${m.toFixed(1)}℃)과 3℃ 넘게 차이 나는 센서 ${bad}개는 그 값만 제외`);
+  }
+
   // 행정동별 평균
   const acc = new Map();
   let unmatched = 0;
@@ -235,8 +258,8 @@ function buildTemperature() {
     const a = acc.get(s.code) ?? { avg: [], dmax: [], hot: [], night: [] };
     a.avg.push(s.sum / s.n);
     const nights = [...s.nights.values()].filter((x) => x.n >= 4);
-    if (nights.length) a.night.push(nights.reduce((t, x) => t + x.min, 0) / nights.length);
-    a.dmax.push(dmax.reduce((x, y) => x + y, 0) / dmax.length);
+    if (nights.length && !s.nightBad) a.night.push(nights.reduce((t, x) => t + x.min, 0) / nights.length);
+    if (!s.dmaxBad) a.dmax.push(dmax.reduce((x, y) => x + y, 0) / dmax.length);
     a.hot.push(s.hot / s.n);
     acc.set(s.code, a);
   }
@@ -244,17 +267,29 @@ function buildTemperature() {
   const mean = (xs) => xs.reduce((x, y) => x + y, 0) / xs.length;
   const out = {};
   for (const [code, a] of acc)
-    out[code] = { tempAvg: mean(a.avg), tempDmax: mean(a.dmax), hotShare: mean(a.hot), tempNight: a.night.length ? mean(a.night) : null, sensors: a.avg.length, tempImputed: false };
+    out[code] = { tempAvg: mean(a.avg), tempDmax: a.dmax.length ? mean(a.dmax) : null, hotShare: mean(a.hot), tempNight: a.night.length ? mean(a.night) : null, sensors: a.avg.length, tempImputed: false };
 
   // 센서 없는 동: 같은 자치구 평균으로 채우고 표시
   for (const gu of guList) {
     const inGu = dongs.filter((d) => d.gu === gu);
     const have = inGu.filter((d) => out[d.code]);
     if (!have.length) continue;
-    const g = (k) => mean(have.map((d) => out[d.code][k]));
-    for (const d of inGu)
-      if (!out[d.code])
+    const g = (k) => {
+      const v = have.map((d) => out[d.code][k]).filter((x) => x != null);
+      return v.length ? mean(v) : null;
+    };
+    for (const d of inGu) {
+      if (!out[d.code]) {
         out[d.code] = { tempAvg: g('tempAvg'), tempDmax: g('tempDmax'), hotShare: g('hotShare'), tempNight: g('tempNight'), sensors: 0, tempImputed: true };
+        continue;
+      }
+      // 센서는 있지만 최고·최저값이 빠진 동(튀는 센서뿐): 그 값만 구 평균
+      for (const k of ['tempDmax', 'tempNight'])
+        if (out[d.code][k] == null) {
+          out[d.code][k] = g(k);
+          out[d.code].tempImputed = true;
+        }
+    }
   }
   log(`  기온: 센서 ${sensors.size}개, 실측 행정동 ${acc.size}개`);
   return out;

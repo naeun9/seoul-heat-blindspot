@@ -2062,3 +2062,180 @@ button.nr-name:focus-visible {
   font-size: 11.5px;
   line-height: 1.5;
 }
+
+/* ================= 휴대폰 (960px 이하): 위 고정 바 + 꽉 찬 지도 + 아래 시트 ================= */
+.m-bar,
+.sheet-handle {
+  display: none;
+}
+@media (max-width: 960px) {
+  #root .app,
+  #root .app.closed,
+  #root .app.near-app {
+    --mbar: 100px;
+    --peek: 40dvh;
+    position: fixed;
+    inset: 0;
+    display: block;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  /* 위 바 */
+  #root .m-bar {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--mbar);
+    padding: 12px 16px 0;
+    background: var(--panel);
+    border-bottom: 1px solid var(--rule);
+    z-index: 1300;
+    box-sizing: border-box;
+  }
+  #root .m-bar h1 {
+    margin: 0 0 8px;
+    font-size: 19px;
+    font-weight: 760;
+    letter-spacing: -0.02em;
+  }
+  #root .m-bar .page-nav {
+    margin: 0;
+  }
+  #root .m-bar .page-nav a {
+    font-size: 15px;
+    padding: 9px 0 10px;
+  }
+  /* 지도: 바 아래부터 화면 끝까지 */
+  #root .map-wrap {
+    position: absolute;
+    top: var(--mbar);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: auto;
+    order: 0;
+  }
+  #root .leaflet-control-zoom {
+    display: none;
+  }
+  /* 목록 시트 */
+  #root .panel.left {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--peek);
+    z-index: 1100;
+    background: var(--panel);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.12);
+    padding: 0 18px calc(18px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transition: height 0.3s cubic-bezier(0.3, 0.7, 0.2, 1);
+    gap: 16px;
+  }
+  #root .panel.left.open {
+    height: calc(100dvh - var(--mbar) - 24px);
+  }
+  #root .panel.left > .brand,
+  #root .panel.left > .page-nav {
+    display: none;
+  }
+  #root .sheet-handle {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    width: calc(100% + 36px);
+    margin: 0 -18px;
+    height: 26px;
+    border: 0;
+    background: var(--panel);
+    cursor: pointer;
+    flex: none;
+  }
+  #root .sheet-handle i {
+    display: block;
+    width: 40px;
+    height: 5px;
+    border-radius: 3px;
+    background: #c7cecb;
+    margin: 0 auto;
+  }
+  /* 상세 시트: 동을 누르면 아래에서 올라옴 */
+  #root .app:not(.near-app) .panel.right,
+  #root .app.closed:not(.near-app) .panel.right {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: auto;
+    height: 64dvh;
+    z-index: 1200;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.16);
+    transform: translateY(0);
+    transition: transform 0.32s cubic-bezier(0.3, 0.7, 0.2, 1);
+    background: var(--panel);
+  }
+  #root .app.closed:not(.near-app) .panel.right {
+    transform: translateY(105%);
+    box-shadow: none;
+  }
+  #root .right-inner {
+    width: auto;
+    min-width: 0;
+    padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  #root .app:not(.near-app) .map-wrap .leaflet-right,
+  #root .app:not(.near-app).closed .map-wrap .leaflet-right {
+    transform: none;
+  }
+  /* 지도 위 도구: 위쪽에 모음 (아래는 시트가 가림) */
+  #root .legend {
+    top: 58px;
+    bottom: auto;
+    left: 12px;
+    width: 150px;
+  }
+  #root .daynight.on-map,
+  #root .app:not(.closed) .daynight.on-map {
+    top: 12px;
+    left: auto;
+    right: 12px;
+    transform: none;
+  }
+  #root .daynight.on-map button {
+    padding: 7px 14px;
+  }
+  /* 동 상세 글씨 조금 줄임 */
+  #root .dt-name {
+    font-size: 24px;
+  }
+  #root .dt-hero .v b {
+    font-size: 38px;
+  }
+  /* 터치 대상 키우기 */
+  #root .rank button {
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+  #root .tabs button {
+    padding: 11px 0;
+  }
+}
+
+@media (max-width: 960px) {
+  /* 시트 높이가 고정이라 내용이 눌려 겹치지 않게 */
+  #root .panel.left > * {
+    flex-shrink: 0;
+  }
+  #root .panel.left .sources {
+    margin-top: 8px;
+  }
+}

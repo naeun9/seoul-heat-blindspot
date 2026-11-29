@@ -257,6 +257,8 @@ function kakaoRoute(o: NonNullable<Origin>, h: Hit) {
 export function NearPage({ data }: { data: Loaded }) {
   const n = useNearest(data);
   const [focus, setFocus] = useState<{ i: number; t: number } | null>(null);
+  // 휴대폰 아래 시트: 펼침 여부
+  const [sheet, setSheet] = useState(false);
   const [open, setOpen] = useState(0);
   useEffect(() => setOpen(0), [n.origin]);
   // 지도에서 고른 곳: 먼저 동 이름(내장 경계)으로, 카카오 키가 있으면 건물명·도로명 주소로 바꿈
@@ -274,7 +276,15 @@ export function NearPage({ data }: { data: Loaded }) {
   const name = (h: Hit) => h.p.name || SHELTER_LABEL[h.p.type];
   return (
     <div className="app near-app">
-      <aside className="panel left">
+      {/* 휴대폰: 위쪽 고정 바 (제목 + 페이지 이동) */}
+      <header className="m-bar">
+        <h1>서울 폭염 사각지대 지도</h1>
+        <PageNav current="near" />
+      </header>
+      <aside className={`panel left sheet${sheet ? ' open' : ''}`}>
+        <button className="sheet-handle" aria-label={sheet ? '목록 접기' : '목록 펼치기'} aria-expanded={sheet} onClick={() => setSheet((v) => !v)}>
+          <i />
+        </button>
         <header className="brand">
           <h1>서울 폭염 사각지대 지도</h1>
         </header>
@@ -389,6 +399,13 @@ function OpenTags({ p }: { p: ShelterProps }) {
   );
 }
 
+/** 휴대폰: 아래 시트가 가리는 높이 */
+const nearSheetH = () => {
+  if (window.innerWidth > 960) return 0;
+  const el = document.querySelector('.near-app .panel.left') as HTMLElement | null;
+  return el ? el.offsetHeight : 0;
+};
+
 export function PageNav({ current }: { current: 'gap' | 'near' }) {
   return (
     <nav className="page-nav" aria-label="페이지">
@@ -442,7 +459,7 @@ function NearMap({
         btn.textContent = '출발 위치로';
         L.DomEvent.disableClickPropagation(btn);
         L.DomEvent.on(btn, 'click', () => {
-          if (home.current) m.flyToBounds(home.current, { padding: [70, 70], maxZoom: 17, duration: 0.6 });
+          if (home.current) m.flyToBounds(home.current, { paddingTopLeft: [50, 70], paddingBottomRight: [50, nearSheetH() + 50], maxZoom: 17, duration: 0.6 });
         });
         return btn;
       },
@@ -518,7 +535,7 @@ function NearMap({
       .bindTooltip(origin.label === MAP_PICK ? '출발' : `출발 · ${esc(origin.label)}`, { permanent: true, direction: 'top', offset: [0, -10], className: 'origin-tag' })
       .addTo(g);
     home.current = L.latLngBounds(pts);
-    m.flyToBounds(home.current, { padding: [70, 70], maxZoom: 17, duration: 0.6 });
+    m.flyToBounds(home.current, { paddingTopLeft: [50, 70], paddingBottomRight: [50, nearSheetH() + 50], maxZoom: 17, duration: 0.6 });
   }, [origin, nearest]);
 
   useEffect(() => {

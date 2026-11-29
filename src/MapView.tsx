@@ -40,6 +40,13 @@ const panelW = () => {
   const el = document.querySelector('.panel.right') as HTMLElement | null;
   return el && window.innerWidth > 960 ? el.offsetWidth : 0;
 };
+/** 휴대폰: 아래 시트(상세가 열려 있으면 상세, 아니면 목록)가 가리는 높이 */
+export const sheetH = () => {
+  if (window.innerWidth > 960) return 0;
+  const open = !document.querySelector('.app.closed');
+  const el = document.querySelector(open ? '.panel.right' : '.panel.left') as HTMLElement | null;
+  return el ? el.offsetHeight : 0;
+};
 
 export default function MapView({ data, scored, metric, selected, onSelect, showShelters, focusCode, faded }: Props) {
   const el = useRef<HTMLDivElement>(null);
@@ -61,7 +68,7 @@ export default function MapView({ data, scored, metric, selected, onSelect, show
     m.stop();
     // 부드럽게 이동하되(fitBounds 애니메이션), 패널이 미끄러지는 동안은 기다렸다가 시작
     const go = () =>
-      m.fitBounds(b, { maxZoom: Math.max(m.getZoom(), 13), paddingTopLeft: [60, 60], paddingBottomRight: [panelW() + 60, 60], animate: true, duration: 0.45, easeLinearity: 0.3 });
+      m.fitBounds(b, { maxZoom: Math.max(m.getZoom(), 13), paddingTopLeft: [40, 60], paddingBottomRight: [panelW() + 40, sheetH() + 40], animate: true, duration: 0.45, easeLinearity: 0.3 });
     // 패널이 막 열리는 중이면 미끄러짐이 끝난 뒤에 이동 (동시에 하면 둘 다 끊겨 보임)
     clearTimeout(flyTimer.current);
     if (opening.current) flyTimer.current = window.setTimeout(go, 330);
@@ -115,7 +122,8 @@ export default function MapView({ data, scored, metric, selected, onSelect, show
         });
       },
     }).addTo(m);
-    m.fitBounds(layer.getBounds(), { padding: [12, 12] });
+    // 휴대폰에선 아래 목록 시트를 피해서 서울 전체를 맞춤
+    m.fitBounds(layer.getBounds(), { paddingTopLeft: [12, 12], paddingBottomRight: [12, sheetH() + 12] });
 
     const groups = { heat: L.layerGroup(), climate: L.layerGroup(), library: L.layerGroup() } as Record<ShelterType, L.LayerGroup>;
     for (const f of data.shelters.features) {

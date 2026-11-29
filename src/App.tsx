@@ -57,6 +57,8 @@ function Dashboard({ data }: { data: Loaded }) {
   // 같은 동을 다시 눌러도 이동하도록 누를 때마다 새 값 (코드|시각)
   const [focus, setFocusRaw] = useState<string | null>(initial);
   const setFocus = (code: string | null) => setFocusRaw(code ? `${code}|${Date.now()}` : null);
+  // 휴대폰 아래 시트: 펼침 여부
+  const [sheet, setSheet] = useState(false);
   // 닫히는 동안에도 내용이 남아 있게 마지막 선택을 기억
   const lastSel = useRef<string | null>(initial);
   if (selected) lastSel.current = selected;
@@ -111,7 +113,15 @@ function Dashboard({ data }: { data: Loaded }) {
 
   return (
     <div className={selected ? 'app' : 'app closed'}>
-      <aside className="panel left">
+      {/* 휴대폰: 위쪽 고정 바 (제목 + 페이지 이동) */}
+      <header className="m-bar">
+        <h1>서울 폭염 사각지대 지도</h1>
+        <PageNav current="gap" />
+      </header>
+      <aside className={`panel left sheet${sheet ? ' open' : ''}`}>
+        <button className="sheet-handle" aria-label={sheet ? '목록 접기' : '목록 펼치기'} aria-expanded={sheet} onClick={() => setSheet((v) => !v)}>
+          <i />
+        </button>
         <header className="brand">
           <h1>서울 폭염 사각지대 지도</h1>
         </header>
