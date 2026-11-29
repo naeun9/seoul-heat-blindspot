@@ -1,3 +1,4 @@
+import { SheetHandle, listSnaps, detailSnaps } from './Sheet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Loaded, ShelterType } from './data';
 import { loadData } from './data';
@@ -58,7 +59,9 @@ function Dashboard({ data }: { data: Loaded }) {
   const [focus, setFocusRaw] = useState<string | null>(initial);
   const setFocus = (code: string | null) => setFocusRaw(code ? `${code}|${Date.now()}` : null);
   // 휴대폰 아래 시트: 펼침 여부
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState(0);
+  const [detailLv, setDetailLv] = useState(0);
+  useEffect(() => setDetailLv(0), [selected]);
   // 닫히는 동안에도 내용이 남아 있게 마지막 선택을 기억
   const lastSel = useRef<string | null>(initial);
   if (selected) lastSel.current = selected;
@@ -118,10 +121,8 @@ function Dashboard({ data }: { data: Loaded }) {
         <h1>서울 폭염 사각지대 지도</h1>
         <PageNav current="gap" />
       </header>
-      <aside className={`panel left sheet${sheet ? ' open' : ''}`}>
-        <button className="sheet-handle" aria-label={sheet ? '목록 접기' : '목록 펼치기'} aria-expanded={sheet} onClick={() => setSheet((v) => !v)}>
-          <i />
-        </button>
+      <aside className={`panel left sheet lv${sheet}`}>
+        <SheetHandle level={sheet} setLevel={setSheet} snaps={listSnaps} label="목록 높이 바꾸기" />
         <header className="brand">
           <h1>서울 폭염 사각지대 지도</h1>
         </header>
@@ -226,7 +227,8 @@ function Dashboard({ data }: { data: Loaded }) {
         </div>
       </main>
 
-      <aside className="panel right" aria-live="polite" aria-hidden={!selected}>
+      <aside className={`panel right sheet dlv${detailLv}`} aria-live="polite" aria-hidden={!selected}>
+        <SheetHandle level={detailLv} setLevel={setDetailLv} snaps={detailSnaps} label="상세 높이 바꾸기" />
         <div className="right-inner">
           {shown && (
             <Detail code={shown} data={data} scored={scored} heatMode={heatMode} active={tabId === 'priority' ? 'priority' : tabId === 'tempDmax' ? 'heat' : 'gap'} onClose={() => setSelected(null)} />

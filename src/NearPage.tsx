@@ -1,3 +1,4 @@
+import { SheetHandle, listSnaps } from './Sheet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { cartoTiles } from './tiles';
@@ -258,7 +259,11 @@ export function NearPage({ data }: { data: Loaded }) {
   const n = useNearest(data);
   const [focus, setFocus] = useState<{ i: number; t: number } | null>(null);
   // 휴대폰 아래 시트: 펼침 여부
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState(0);
+  // 위치를 고르면 결과가 보이게 시트를 중간 높이로
+  useEffect(() => {
+    if (n.origin) setSheet((v) => Math.max(v, 1));
+  }, [n.origin]);
   const [open, setOpen] = useState(0);
   useEffect(() => setOpen(0), [n.origin]);
   // 지도에서 고른 곳: 먼저 동 이름(내장 경계)으로, 카카오 키가 있으면 건물명·도로명 주소로 바꿈
@@ -281,10 +286,8 @@ export function NearPage({ data }: { data: Loaded }) {
         <h1>서울 폭염 사각지대 지도</h1>
         <PageNav current="near" />
       </header>
-      <aside className={`panel left sheet${sheet ? ' open' : ''}`}>
-        <button className="sheet-handle" aria-label={sheet ? '목록 접기' : '목록 펼치기'} aria-expanded={sheet} onClick={() => setSheet((v) => !v)}>
-          <i />
-        </button>
+      <aside className={`panel left sheet lv${sheet}`}>
+        <SheetHandle level={sheet} setLevel={setSheet} snaps={listSnaps} label="목록 높이 바꾸기" />
         <header className="brand">
           <h1>서울 폭염 사각지대 지도</h1>
         </header>
@@ -402,8 +405,9 @@ function OpenTags({ p }: { p: ShelterProps }) {
 /** 휴대폰: 아래 시트가 가리는 높이 */
 const nearSheetH = () => {
   if (window.innerWidth > 960) return 0;
+  // 위치를 고르면 시트가 중간 높이로 올라가므로 그 높이 기준 (지금 더 높으면 지금 높이)
   const el = document.querySelector('.near-app .panel.left') as HTMLElement | null;
-  return el ? el.offsetHeight : 0;
+  return Math.max(el ? el.offsetHeight : 0, Math.round(window.innerHeight * 0.46));
 };
 
 export function PageNav({ current }: { current: 'gap' | 'near' }) {

@@ -2239,3 +2239,89 @@ button.nr-name:focus-visible {
     margin-top: 8px;
   }
 }
+
+/* ===== 휴대폰 2차: 얇은 위 바, 지도 넓게, 끌어올리는 시트 ===== */
+@media (max-width: 960px) {
+  #root .app,
+  #root .app.closed,
+  #root .app.near-app {
+    --mbar: 52px;
+  }
+  #root .m-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 10px 0 14px;
+  }
+  #root .m-bar h1 {
+    margin: 0;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  #root .m-bar .page-nav {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--soft);
+    border: 0;
+  }
+  #root .m-bar .page-nav a {
+    padding: 6px 11px;
+    font-size: 13px;
+    border-radius: 999px;
+    border: 0;
+    white-space: nowrap;
+  }
+  #root .m-bar .page-nav a[aria-current='page'] {
+    background: var(--ink);
+    color: #fff;
+  }
+  /* 목록 시트 3단계 */
+  #root .panel.left.lv0 { height: 140px; }
+  #root .panel.left.lv1 { height: 46dvh; }
+  #root .panel.left.lv2 { height: calc(100dvh - var(--mbar) - 16px); }
+  #root .panel.left.lv0 { overflow: hidden; }
+  /* 상세 시트 2단계 */
+  #root .app:not(.near-app) .panel.right,
+  #root .app.closed:not(.near-app) .panel.right {
+    height: 46dvh;
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.32s cubic-bezier(0.3, 0.7, 0.2, 1), height 0.3s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  #root .app:not(.near-app) .panel.right.dlv1 {
+    height: calc(100dvh - var(--mbar) - 16px);
+  }
+  #root .panel.right .sheet-handle {
+    width: 100%;
+    margin: 0;
+  }
+  #root .right-inner {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-top: 4px;
+  }
+  #root .sheet-handle {
+    height: 28px;
+    touch-action: none;
+  }
+  /* 지도 위 도구: 범례는 오른쪽 위, 낮/밤은 왼쪽 위 도구 아래 */
+  #root .legend {
+    top: 12px;
+    right: 12px;
+    left: auto;
+    width: 132px;
+  }
+  #root .daynight.on-map,
+  #root .app:not(.closed) .daynight.on-map {
+    top: 60px;
+    left: 12px;
+    right: auto;
+    transform: none;
+  }
+}
